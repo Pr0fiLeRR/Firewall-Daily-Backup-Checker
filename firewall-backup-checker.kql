@@ -1,0 +1,14 @@
+//###############################################################################################
+//##  PLATFORM: Palo Alto Firewall
+//##  AUTHOR: IGOR OLIVEIRA (#IO)
+//##  VERSION: 1.0 - Will need to improve this by finding a way to get the accurate file size log
+//##  LOCATION: Microsoft Sentinel | Logs
+//##  TITLE: KQL to search daily firewall backup that happens automatically from OPCON
+//###############################################################################################
+DeviceProcessEvents
+    | where TimeGenerated > ago (1d)
+    | where InitiatingProcessCommandLine contains "Opcon\\InfrastructureReports\\NET_backup_PaloAlto"
+    | where InitiatingProcessCommandLine has_any ("rldpana", "rldpanp", "abcpan01", "abcpan02")
+    | where DeviceName == "vm00opconj02.DOMAIN.org"
+    | extend ExtractedFileName = extract(@"(\d{4}-\d{2}-\d{2}\.(abcpan|rldpan)(01|02|a|p)-config\.xml)", 1, InitiatingProcessCommandLine)
+    | project-reorder TimeGenerated, DeviceName, InitiatingProcessAccountName, AccountName, AccountUpn, ActionType, ExtractedFileName, MachineGroup//, FileSize
